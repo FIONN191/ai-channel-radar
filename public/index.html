@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 渠道雷达 | 会员比价与风控排雷台</title>
+  <meta name="description" content="每小时自动同步 ChatGPT Pro、Business Team、Gemini Ultra、Codex 接码与成品号报价，自动识别质保到账、首登掉单、限网页禁设备码与 iCloud 锁号风险。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-wrap">
+        <a class="brand" href="./">AI 渠道雷达</a>
+        <span class="sync-time" id="syncTime">正在读取最新报价...</span>
+      </div>
+      <nav class="top-nav" aria-label="辅助工具">
+        <a href="#pitfalls">避坑对照</a>
+        <a href="https://hmd.ngo/check" target="_blank" rel="noopener noreferrer">查黑名单</a>
+        <a href="https://aiprice.club/" target="_blank" rel="noopener noreferrer">AI价网源站</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="intro-bar">
+      <h1>全网 AI 订阅比价与自动排雷台</h1>
+      <p>每小时同步公开卡网报价与库存，自动标记「质保到账」「首登掉单」「仅限网页/禁反重力」「iCloud 锁号」等条款陷阱。</p>
+    </section>
+
+    <section class="preset-bar" aria-label="快捷场景">
+      <span class="control-label">按需求直选</span>
+      <div class="preset-tabs" id="presetTabs" role="tablist" aria-label="场景预设">
+        <button type="button" class="preset-btn" data-preset="skydive-pro">Mac Skydive / 无5h限制 (Pro 100)</button>
+        <button type="button" class="preset-btn" data-preset="ultra-value">Gemini Ultra 20x 低价稳车</button>
+        <button type="button" class="preset-btn" data-preset="ultra-solo">Gemini Ultra 独享非家庭组</button>
+        <button type="button" class="preset-btn" data-preset="team-5x">Team 5x 双倍额度车位</button>
+        <button type="button" class="preset-btn" data-preset="free-sms">已接码非 iCloud Free 号</button>
+      </div>
+    </section>
+
+    <section class="category-bar" aria-label="商品分类">
+      <div class="cat-tabs" id="categoryTabs" role="tablist" aria-label="套餐分类"></div>
+    </section>
+
+    <section class="summary-strip" id="summaryStrip" aria-live="polite"></section>
+
+    <section class="filter-bar" aria-label="筛选与排序">
+      <div class="filter-search">
+        <label class="sr-only" for="searchInput">搜索商品名或店铺</label>
+        <input id="searchInput" type="search" placeholder="搜索关键词（如：智利、iOS、Admin、Antigravity、Gmail、店铺名）">
+      </div>
+      <div class="filter-toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="filterLowRisk">
+          <span>仅看低风险优选</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="filterEscrow">
+          <span>仅看平台担保 (16688/链动/云猫)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="filterFullMonth">
+          <span>仅看 28 天以上质保</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="filterNoFamily">
+          <span>排除家庭组/拼车</span>
+        </label>
+        <div class="select-wrap">
+          <label class="sr-only" for="sortSelect">排序方式</label>
+          <select id="sortSelect">
+            <option value="safe-price">排序：低风险优先 + 低价</option>
+            <option value="price-asc">排序：价格从低到高</option>
+            <option value="risk-desc">排序：风控评分从高到低</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-section" aria-label="比价列表">
+      <div class="table-meta">
+        <span id="resultCount">加载中...</span>
+        <span class="table-hint" id="categoryNote"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="price-table">
+          <thead>
+            <tr>
+              <th>风险评估</th>
+              <th>渠道与平台</th>
+              <th>商品规格与排雷解析</th>
+              <th>交付</th>
+              <th>质保</th>
+              <th>实时价</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="pitfalls-section" id="pitfalls">
+      <h2>购买前核对清单与文字游戏排雷</h2>
+      <div class="pitfall-grid">
+        <article class="pitfall-item">
+          <h3>区分「质保到账」与「质保订阅 30 天」</h3>
+          <p>标题写「质保到账」「保首登」的商品，只保证付款当下账号能登或权益刚到账，过 1 到 3 天掉订阅不退不补。低风险直充请认准「质保订阅 30 天」或「全程质保」。</p>
+        </article>
+        <article class="pitfall-item">
+          <h3>慎拍 iCloud 邮箱成品号</h3>
+          <p>用卖家 iCloud 邮箱注册的成品号，一旦卖家侧 iCloud 邮箱被苹果封禁或回收，你将永久收不到登录验证码。优先买直充自己 Gmail / Outlook 账号，或选明示谷歌/微软邮箱且带 2FA 的成品。</p>
+        </article>
+        <article class="pitfall-item">
+          <h3>核对功能边界：Skydive、5h 限制与设备码</h3>
+          <p>Pro 100 / 200 无 5 小时滚窗限制且原生支持 macOS Skydive；所有 Business 标准席位均有 5 小时限制、无 Skydive，且部分车位管理员关闭了本地 Codex 设备码授权。</p>
+        </article>
+        <article class="pitfall-item">
+          <h3>Gemini Ultra 低价车位限制说明</h3>
+          <p>低于 200 元的 20x 车位多半严禁使用 Antigravity 桌面端（后台监控积分消耗，违规即踢），且家庭组 25,000 积分通常由车主保留或同车共享；需独享积分请选 Admin 管理员号或独立 iOS 直充。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>数据每小时由 GitHub Actions 自动从公开比价源同步生成，付款前务必在第三方担保平台页面核对最新商品说明与 hmd.ngo 举报记录。</p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
