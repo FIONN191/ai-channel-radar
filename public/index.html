@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 渠道雷达 | 会员比价与风控排雷台</title>
-  <meta name="description" content="每小时自动同步 ChatGPT Pro、Business Team、Gemini Ultra、Codex 接码与成品号报价，自动识别质保到账、首登掉单、限网页禁设备码与 iCloud 锁号风险。">
+  <title>AI 渠道雷达 | Claude / ChatGPT / Gemini 实测比价与排雷台</title>
+  <meta name="description" content="汇总实测 Claude Pro（过 KYC）、Claude Team（1.25x / 6.25x）、ChatGPT Pro、Business Team、Gemini Ultra 与 Codex 接码报价，精确计算平台手续费实付总额、保证金与质保免责边界。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,17 +27,19 @@
 
   <main class="container main-content">
     <section class="intro-bar">
-      <h1>全网 AI 订阅比价与自动排雷台</h1>
-      <p>每小时同步公开卡网报价与库存，自动标记「质保到账」「首登掉单」「仅限网页/禁反重力」「iCloud 锁号」等条款陷阱。</p>
+      <h1>全网 AI 订阅比价与逐页实测排雷台</h1>
+      <p>整合人工逐页实测与每小时自动同步报价，直接标明支付宝/微信手续费后实付总价、店铺保证金、Claude 过K/免K区别、Team 母号连坐赔付以及起拍陷阱。</p>
     </section>
 
     <section class="preset-bar" aria-label="快捷场景">
       <span class="control-label">按需求直选</span>
       <div class="preset-tabs" id="presetTabs" role="tablist" aria-label="场景预设">
-        <button type="button" class="preset-btn" data-preset="skydive-pro">Mac Skydive / 无5h限制 (Pro 100)</button>
+        <button type="button" class="preset-btn" data-preset="claude-pro-kyc">Claude Pro 真过K / 稳选</button>
+        <button type="button" class="preset-btn" data-preset="claude-team">Claude Team 席位 (1.25x / 6.25x)</button>
+        <button type="button" class="preset-btn" data-preset="skydive-pro">Mac Skydive / 无5h限制 (GPT Pro 100)</button>
         <button type="button" class="preset-btn" data-preset="ultra-value">Gemini Ultra 20x 低价稳车</button>
         <button type="button" class="preset-btn" data-preset="ultra-solo">Gemini Ultra 独享非家庭组</button>
-        <button type="button" class="preset-btn" data-preset="team-5x">Team 5x 双倍额度车位</button>
+        <button type="button" class="preset-btn" data-preset="team-5x">GPT Team 5x 双倍额度车位</button>
         <button type="button" class="preset-btn" data-preset="free-sms">已接码非 iCloud Free 号</button>
       </div>
     </section>
@@ -48,12 +50,18 @@
 
     <section class="summary-strip" id="summaryStrip" aria-live="polite"></section>
 
+    <section class="audited-guide" id="auditedGuide" hidden></section>
+
     <section class="filter-bar" aria-label="筛选与排序">
       <div class="filter-search">
         <label class="sr-only" for="searchInput">搜索商品名或店铺</label>
-        <input id="searchInput" type="search" placeholder="搜索关键词（如：智利、iOS、Admin、Antigravity、Gmail、店铺名）">
+        <input id="searchInput" type="search" placeholder="搜索关键词（如：过K、6.25x、小久、杰哥、AI team、iOS、店铺名）">
       </div>
       <div class="filter-toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="filterVerified">
+          <span>仅看逐页实测</span>
+        </label>
         <label class="toggle-item">
           <input type="checkbox" id="filterLowRisk">
           <span>仅看低风险优选</span>
@@ -73,8 +81,8 @@
         <div class="select-wrap">
           <label class="sr-only" for="sortSelect">排序方式</label>
           <select id="sortSelect">
-            <option value="safe-price">排序：低风险优先 + 低价</option>
-            <option value="price-asc">排序：价格从低到高</option>
+            <option value="safe-price">排序：实测与风控优先 + 实付低价</option>
+            <option value="price-asc">排序：实付总价从低到高</option>
             <option value="risk-desc">排序：风控评分从高到低</option>
           </select>
         </div>
@@ -90,12 +98,12 @@
         <table class="price-table">
           <thead>
             <tr>
-              <th>风险评估</th>
-              <th>渠道与平台</th>
-              <th>商品规格与排雷解析</th>
+              <th>评估与状态</th>
+              <th>渠道与保证金</th>
+              <th>商品规格与条款拆解</th>
               <th>交付</th>
               <th>质保</th>
-              <th>实时价</th>
+              <th>实付价</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -108,20 +116,28 @@
       <h2>购买前核对清单与文字游戏排雷</h2>
       <div class="pitfall-grid">
         <article class="pitfall-item">
-          <h3>区分「质保到账」与「质保订阅 30 天」</h3>
-          <p>标题写「质保到账」「保首登」的商品，只保证付款当下账号能登或权益刚到账，过 1 到 3 天掉订阅不退不补。低风险直充请认准「质保订阅 30 天」或「全程质保」。</p>
+          <h3>Claude Pro 分清「已过K」与「仅免K」及 iOS 弹K</h3>
+          <p>标「免K」仅代表开通瞬间绕过首次弹窗，根本没过 Persona 身份认证；切节点或重度跑 Claude Code 随时弹校验锁号。11.5 后 iOS 直充极易 100% 弹K 且多为 20 件起购，弹K不到账通常不赔。</p>
         </article>
         <article class="pitfall-item">
-          <h3>慎拍 iCloud 邮箱成品号</h3>
-          <p>用卖家 iCloud 邮箱注册的成品号，一旦卖家侧 iCloud 邮箱被苹果封禁或回收，你将永久收不到登录验证码。优先买直充自己 Gmail / Outlook 账号，或选明示谷歌/微软邮箱且带 2FA 的成品。</p>
+          <h3>Claude Team 连坐、保证金割裂与邮箱空间隔离</h3>
+          <p>Team 存在同车任意一人违规连坐全车封号隐患：有 ¥1,000 保证金的大店大多明文「母号被封也不保」，而带子号/母号兜底的店多为 ¥0 保证金新店。用自有邮箱上车切勿迁移个人历史数据，且 Primary Owner 可导出组织数据或彻底删号，建议仅用独立备用邮箱。</p>
         </article>
         <article class="pitfall-item">
-          <h3>核对功能边界：Skydive、5h 限制与设备码</h3>
-          <p>Pro 100 / 200 无 5 小时滚窗限制且原生支持 macOS Skydive；所有 Business 标准席位均有 5 小时限制、无 Skydive，且部分车位管理员关闭了本地 Codex 设备码授权。</p>
+          <h3>区分「质保到账/首登」与「质保订阅 30 天」</h3>
+          <p>标题写「质保到账」「保首登」的商品，只保证付款当下能登，过 1 到 3 天掉订阅不退不补。低风险直充请认准「质保订阅 30 天」「掉订阅按天退」或明确写明过K可续费的条款。</p>
+        </article>
+        <article class="pitfall-item">
+          <h3>慎拍 iCloud 邮箱与短期微软白号</h3>
+          <p>用卖家 iCloud 邮箱注册的成品号，一旦卖家侧邮箱被苹果封禁或回收，将永久收不到登录验证码；新注册 Outlook/Hotmail 也是号商明文警告高锁定高封号载体，优先自备干净老 Gmail。</p>
+        </article>
+        <article class="pitfall-item">
+          <h3>核对 GPT 功能边界：Skydive、5h 限制与设备码</h3>
+          <p>GPT Pro 100 / 200 无 5 小时滚窗限制且原生支持 macOS Skydive；Business 标准席位有 5 小时限制、无 Skydive，且部分车位管理员关闭了本地 Codex 设备码授权。</p>
         </article>
         <article class="pitfall-item">
           <h3>Gemini Ultra 低价车位限制说明</h3>
-          <p>低于 200 元的 20x 车位多半严禁使用 Antigravity 桌面端（后台监控积分消耗，违规即踢），且家庭组 25,000 积分通常由车主保留或同车共享；需独享积分请选 Admin 管理员号或独立 iOS 直充。</p>
+          <p>低于 200 元的 20x 车位多半严禁使用 Antigravity 桌面端（后台监控积分消耗，违规即踢），且家庭组 25,000 积分通常由车主保留或共享；需独享积分请选 Admin 管理员号或独立 iOS 直充。</p>
         </article>
       </div>
     </section>
@@ -129,7 +145,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>数据每小时由 GitHub Actions 自动从公开比价源同步生成，付款前务必在第三方担保平台页面核对最新商品说明与 hmd.ngo 举报记录。</p>
+      <p>数据结合人工逐页下单校验与每小时 GitHub Actions 自动同步，付款前请在担保平台页面复核最新商品描述、客服库存回复与 hmd.ngo 举报记录。</p>
     </div>
   </footer>
 

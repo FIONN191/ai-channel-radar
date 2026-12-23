@@ -1,8 +1,9 @@
 const state = {
   catalog: null,
-  activeCatId: "gemini-ultra-20x",
-  activePreset: null,
+  activeCatId: "claude-pro",
+  activePreset: "claude-pro-kyc",
   search: "",
+  onlyVerified: true,
   onlyLowRisk: false,
   onlyEscrow: false,
   onlyFullMonth: false,
@@ -11,9 +12,30 @@ const state = {
 };
 
 const PRESETS = {
+  "claude-pro-kyc": {
+    catId: "claude-pro",
+    search: "",
+    onlyVerified: true,
+    onlyLowRisk: false,
+    onlyEscrow: false,
+    onlyFullMonth: false,
+    excludeFamily: false,
+    sortBy: "safe-price",
+  },
+  "claude-team": {
+    catId: "claude-team",
+    search: "",
+    onlyVerified: true,
+    onlyLowRisk: false,
+    onlyEscrow: false,
+    onlyFullMonth: false,
+    excludeFamily: false,
+    sortBy: "safe-price",
+  },
   "skydive-pro": {
     catId: "gpt-pro-100",
     search: "",
+    onlyVerified: false,
     onlyLowRisk: true,
     onlyEscrow: true,
     onlyFullMonth: true,
@@ -23,6 +45,7 @@ const PRESETS = {
   "ultra-value": {
     catId: "gemini-ultra-20x",
     search: "",
+    onlyVerified: false,
     onlyLowRisk: true,
     onlyEscrow: true,
     onlyFullMonth: true,
@@ -32,6 +55,7 @@ const PRESETS = {
   "ultra-solo": {
     catId: "gemini-ultra-20x",
     search: "",
+    onlyVerified: false,
     onlyLowRisk: true,
     onlyEscrow: true,
     onlyFullMonth: true,
@@ -41,6 +65,7 @@ const PRESETS = {
   "team-5x": {
     catId: "gpt-team-5x",
     search: "",
+    onlyVerified: false,
     onlyLowRisk: true,
     onlyEscrow: true,
     onlyFullMonth: false,
@@ -50,6 +75,7 @@ const PRESETS = {
   "free-sms": {
     catId: "gpt-free",
     search: "gmail",
+    onlyVerified: false,
     onlyLowRisk: true,
     onlyEscrow: true,
     onlyFullMonth: false,
@@ -74,6 +100,12 @@ function formatPrice(val) {
   return Number.isInteger(num) ? `¥${num}` : `¥${num.toFixed(2)}`;
 }
 
+function effectivePrice(item) {
+  return item.checkoutPrice !== undefined && item.checkoutPrice !== null
+    ? Number(item.checkoutPrice)
+    : Number(item.price);
+}
+
 function formatSyncTime(iso) {
   if (!iso) return "未知";
   const d = new Date(iso);
@@ -95,6 +127,7 @@ function getActiveCategory() {
 
 function syncFilterInputs() {
   document.getElementById("searchInput").value = state.search;
+  document.getElementById("filterVerified").checked = state.onlyVerified;
   document.getElementById("filterLowRisk").checked = state.onlyLowRisk;
   document.getElementById("filterEscrow").checked = state.onlyEscrow;
   document.getElementById("filterFullMonth").checked = state.onlyFullMonth;
@@ -122,6 +155,8 @@ function renderTabs() {
     btn.addEventListener("click", () => {
       state.activeCatId = btn.dataset.cat;
       state.activePreset = null;
+      const targetCat = getActiveCategory();
+      state.onlyVerified = Boolean(targetCat && targetCat.auditedCount > 0);
       syncFilterInputs();
       renderAll();
     });
@@ -130,14 +165,19 @@ function renderTabs() {
 
 function renderSummary(cat) {
   const strip = document.getElementById("summaryStrip");
+  const isTeam = cat.id === "claude-team";
   const cells = [
     {
-      k: "低风险最低价 (30天/平台)",
-      v: formatPrice(cat.lowestLowRiskPrice),
-      cls: "accent",
+      k: isTeam
+        ? "6.25x 含封号/母号兜底起"
+        : cat.id.startsWith("claude")
+          ? "低风险/实测优选起"
+          : "低风险最低价 (30天/平台)",
+      v: isTeam ? "¥1,200 (¥0保)" : formatPrice(cat.lowestLowRiskPrice),
+      cls: isTeam ? "" : "accent",
     },
     {
-      k: "全部现货最低价",
+      k: "全部现货最低实付",
       v: formatPrice(cat.lowestPrice),
       cls: "",
     },
@@ -160,15 +200,89 @@ function renderSummary(cat) {
     .join("");
 }
 
+function renderGuide(cat) {
+  const box = document.getElementById("auditedGuide");
+  if (!cat.guide) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+
+  const cardsHtml = (cat.guide.cards || [])
+    .map((card) => {
+      const linksHtml = (card.links || [])
+        .map(
+          (lk) =>
+            `<a class="guide-link" href="${escapeHtml(lk.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(lk.label)}</a>`
+        )
+        .join("");
+      return `
+        <article class="guide-card">
+          <div>
+            <span class="guide-badge">${escapeHtml(card.badge)}</span>
+            <h3>${escapeHtml(card.heading)}</h3>
+            <p>${escapeHtml(card.body)}</p>
+          </div>
+          ${linksHtml ? `<div class="guide-links">${linksHtml}</div>` : ""}
+        </article>
+      `;
+    })
+    .join("");
+
+  const csBtns = (cat.guide.csQuestions || [])
+    .map(
+      (q, i) =>
+        `<button type="button" class="btn-copy-cs" data-cs-idx="${i}">${escapeHtml(q.label)} · 复制提问</button>`
+    )
+    .join("");
+
+  const hmd = state.catalog.hmdSummary;
+  const hmdHtml = hmd
+    ? `<p class="hmd-audit-note"><strong>hmd.ngo 黑名单核查范围：</strong>${escapeHtml(hmd.shopsDirectory)} ${escapeHtml(hmd.checkVerified)} ${escapeHtml(hmd.checkPending)}</p>`
+    : "";
+
+  box.innerHTML = `
+    <div class="guide-head">
+      <h2>${escapeHtml(cat.guide.title)}</h2>
+      <span class="control-label">实测条目 ${cat.auditedCount || 0} 条 · 下方取消「仅看逐页实测」可看全部报价</span>
+    </div>
+    <div class="guide-grid">${cardsHtml}</div>
+    <div class="guide-footer">
+      ${csBtns ? `<div class="cs-bar"><span class="cs-label">下单前核验话术：</span>${csBtns}</div>` : ""}
+      ${hmdHtml}
+    </div>
+  `;
+  box.hidden = false;
+
+  box.querySelectorAll(".btn-copy-cs").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.csIdx);
+      const q = cat.guide.csQuestions[idx];
+      if (!q) return;
+      const orig = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(q.text);
+        btn.textContent = "已复制提问内容";
+      } catch {
+        window.prompt("复制以下发给客服：", q.text);
+      }
+      setTimeout(() => {
+        btn.textContent = orig;
+      }, 1800);
+    });
+  });
+}
+
 function getFilteredItems(cat) {
   const q = state.search.trim().toLowerCase();
   const list = cat.items.filter((item) => {
+    if (state.onlyVerified && !item.audited) return false;
     if (state.onlyLowRisk && item.riskTier !== "low") return false;
     if (state.onlyEscrow && !ESCROW_SET.has(item.platform)) return false;
     if (state.onlyFullMonth && (item.warrantyDays === null || item.warrantyDays < 28)) return false;
     if (state.excludeFamily && item.isFamily) return false;
     if (q) {
-      const hay = `${item.title} ${item.shopName} ${item.platform} ${item.delivery}`.toLowerCase();
+      const hay = `${item.title} ${item.shopName} ${item.platform} ${item.delivery} ${item.kycBadge || ""} ${item.deposit || ""} ${item.warrantyLabel || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -180,17 +294,21 @@ function getFilteredItems(cat) {
     sorted.sort((a, b) => {
       const w = tierWeight[a.riskTier] - tierWeight[b.riskTier];
       if (w !== 0) return w;
-      return a.price - b.price;
+      const aAud = a.audited ? 0 : 1;
+      const bAud = b.audited ? 0 : 1;
+      if (aAud !== bAud) return aAud - bAud;
+      return effectivePrice(a) - effectivePrice(b);
     });
   } else if (state.sortBy === "price-asc") {
-    sorted.sort((a, b) => a.price - b.price || b.riskScore - a.riskScore);
+    sorted.sort((a, b) => effectivePrice(a) - effectivePrice(b) || b.riskScore - a.riskScore);
   } else if (state.sortBy === "risk-desc") {
-    sorted.sort((a, b) => b.riskScore - a.riskScore || a.price - b.price);
+    sorted.sort((a, b) => b.riskScore - a.riskScore || effectivePrice(a) - effectivePrice(b));
   }
   return sorted;
 }
 
 function renderWarrantyText(item) {
+  if (item.warrantyLabel) return item.warrantyLabel;
   if (item.warrantyDays === 0) {
     if (item.title.includes("到账")) return "仅保到账";
     if (item.title.includes("首登")) return "仅保首登";
@@ -207,12 +325,13 @@ function renderWarrantyText(item) {
 
 function renderTable(cat) {
   const rows = getFilteredItems(cat);
-  document.getElementById("resultCount").textContent = `筛选结果：${rows.length} / ${cat.totalInStock} 条现货（其中低风险优选 ${cat.lowRiskCount} 条）`;
+  const auditedTxt = cat.auditedCount ? ` / 实测 ${cat.auditedCount} 条` : "";
+  document.getElementById("resultCount").textContent = `筛选结果：${rows.length} / ${cat.totalInStock} 条现货（低风险 ${cat.lowRiskCount} 条${auditedTxt}）`;
   document.getElementById("categoryNote").textContent = cat.note || "";
 
   const tbody = document.getElementById("tableBody");
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">当前筛选条件下暂无匹配商品，可取消「仅看低风险」或清空关键词再试。</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">当前筛选条件下暂无匹配商品，可取消「仅看逐页实测」或「仅看低风险」再试。</td></tr>`;
     return;
   }
 
@@ -225,24 +344,51 @@ function renderTable(cat) {
         ? `<span class="reason-warn">${escapeHtml(item.warnings.join(" · "))}</span>`
         : "";
       const reasonLine = [warnHtml, posHtml].filter(Boolean).join(" / ");
-      const metaSub = [item.platform, ...(item.shopMeta || []).slice(0, 2)].filter(Boolean).join(" · ");
+      const metaParts = [item.platform];
+      if (item.deposit && !item.shopMeta.some((m) => m.includes("保证金"))) {
+        metaParts.push(`保证金 ${item.deposit}`);
+      }
+      metaParts.push(...(item.shopMeta || []).slice(0, 3));
+      if (item.hmdStatus) {
+        metaParts.push(`hmd: ${item.hmdStatus}`);
+      }
+      const metaSub = metaParts.filter(Boolean).join(" · ");
       const partnerMark = item.isPartner ? "（合作展示）" : "";
+
+      const eff = effectivePrice(item);
+      const feeNote = item.feeNote
+        ? `<span class="fee-sub">${escapeHtml(item.feeNote)}</span>`
+        : eff !== item.price
+          ? `<span class="fee-sub">标价 ${escapeHtml(formatPrice(item.price))}</span>`
+          : "";
+
+      const kycBadge = item.kycBadge
+        ? `<span class="badge-mini kyc">${escapeHtml(item.kycBadge)}</span>`
+        : "";
+      const auditBadge = item.audited ? `<span class="badge-mini">逐页实测</span>` : "";
 
       return `
         <tr>
-          <td><span class="status-cell status-${escapeHtml(item.riskTier)}">${escapeHtml(item.riskLabel)}</span></td>
+          <td>
+            <div class="status-stack">
+              <span class="status-cell status-${escapeHtml(item.riskTier)}">${escapeHtml(item.riskLabel)}</span>
+              ${kycBadge}
+              ${auditBadge}
+            </div>
+          </td>
           <td>
             <span class="shop-name">${escapeHtml(item.shopName)}${escapeHtml(partnerMark)}</span>
             <span class="shop-sub">${escapeHtml(metaSub)}</span>
           </td>
           <td>
             <span class="item-title">${escapeHtml(item.title)}</span>
-            <div class="item-reasons">${reasonLine || "暂无额外风险提示"}</div>
+            <div class="item-reasons">${reasonLine || "暂无额外条款说明"}</div>
           </td>
           <td>${escapeHtml(item.delivery || "-")}</td>
           <td>${escapeHtml(renderWarrantyText(item))}</td>
           <td>
-            <span class="price-val">${escapeHtml(formatPrice(item.price))}</span>
+            <span class="price-val">${escapeHtml(formatPrice(eff))}</span>
+            ${feeNote}
             <span class="time-val">${escapeHtml(item.updatedRel || "")}</span>
           </td>
           <td class="actions-col">
@@ -260,12 +406,19 @@ function renderAll() {
   if (!cat) return;
   renderTabs();
   renderSummary(cat);
+  renderGuide(cat);
   renderTable(cat);
 }
 
 function bindEvents() {
   document.getElementById("searchInput").addEventListener("input", (e) => {
     state.search = e.target.value;
+    state.activePreset = null;
+    renderTable(getActiveCategory());
+  });
+
+  document.getElementById("filterVerified").addEventListener("change", (e) => {
+    state.onlyVerified = e.target.checked;
     state.activePreset = null;
     renderTable(getActiveCategory());
   });
@@ -307,6 +460,7 @@ function bindEvents() {
       state.activePreset = key;
       state.activeCatId = preset.catId;
       state.search = preset.search;
+      state.onlyVerified = Boolean(preset.onlyVerified);
       state.onlyLowRisk = preset.onlyLowRisk;
       state.onlyEscrow = preset.onlyEscrow;
       state.onlyFullMonth = preset.onlyFullMonth;
@@ -330,7 +484,7 @@ async function init() {
   } catch (err) {
     document.getElementById("syncTime").textContent = "数据加载失败";
     document.getElementById("tableBody").innerHTML =
-      `<tr><td colspan="7" class="empty-state">无法加载报价数据 (${escapeHtml(err.message)})，请刷新重试。</td></tr>`;
+      `<tr><td colspan="7" class="empty-state">加载报价数据失败 (${escapeHtml(err.message)})，请刷新重试。</td></tr>`;
   }
 }
 
